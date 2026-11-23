@@ -1,0 +1,10 @@
+{
+  "seed": 5,
+  "chunk_start": 90,
+  "chunks": 30,
+  "chunk": 512,
+  "sims": 48,
+  "config_fingerprint": "036cd665672a35348bff7ce876011f3350b2c5426780bdc95d1dafd6666e01da",
+  "chunks_done": 30,
+  "total_written": 1716467
+}

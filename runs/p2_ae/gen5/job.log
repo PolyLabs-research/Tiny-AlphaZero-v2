@@ -1,0 +1,34 @@
+/root/chess/src/tinyalphazero/model.py:105: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.norm_first was True
+  self.transformer = nn.TransformerEncoder(
+selfplay_generate: chunks 150..179 of 512 games, seed 5, 40 actors, cuda
+chunk 150: 512 games, 56099 positions, 56099 rows; 9116.7 sims/s, mean plies 109.6
+chunk 151: 512 games, 56777 positions, 112876 rows; 9115.7 sims/s, mean plies 110.9
+chunk 152: 512 games, 57129 positions, 170005 rows; 9257.5 sims/s, mean plies 111.6
+chunk 153: 512 games, 58466 positions, 228471 rows; 9312.3 sims/s, mean plies 114.2
+chunk 154: 512 games, 57294 positions, 285765 rows; 9068.2 sims/s, mean plies 111.9
+chunk 155: 512 games, 57429 positions, 343194 rows; 8995.7 sims/s, mean plies 112.2
+chunk 156: 512 games, 57225 positions, 400419 rows; 8926.5 sims/s, mean plies 111.8
+chunk 157: 512 games, 56165 positions, 456584 rows; 9100.3 sims/s, mean plies 109.7
+chunk 158: 512 games, 58292 positions, 514876 rows; 7918.7 sims/s, mean plies 113.9
+chunk 159: 512 games, 57059 positions, 571935 rows; 5130.8 sims/s, mean plies 111.4
+chunk 160: 512 games, 57132 positions, 629067 rows; 5314.2 sims/s, mean plies 111.6
+chunk 161: 512 games, 56196 positions, 685263 rows; 8430.5 sims/s, mean plies 109.8
+chunk 162: 512 games, 56964 positions, 742227 rows; 7786.5 sims/s, mean plies 111.3
+chunk 163: 512 games, 56521 positions, 798748 rows; 7768.1 sims/s, mean plies 110.4
+chunk 164: 512 games, 58170 positions, 856918 rows; 7582.0 sims/s, mean plies 113.6
+chunk 165: 512 games, 58100 positions, 915018 rows; 9230.4 sims/s, mean plies 113.5
+chunk 166: 512 games, 57057 positions, 972075 rows; 7852.0 sims/s, mean plies 111.4
+chunk 167: 512 games, 57850 positions, 1029925 rows; 8518.5 sims/s, mean plies 113.0
+chunk 168: 512 games, 57468 positions, 1087393 rows; 8823.6 sims/s, mean plies 112.2
+chunk 169: 512 games, 57110 positions, 1144503 rows; 9030.7 sims/s, mean plies 111.5
+chunk 170: 512 games, 56287 positions, 1200790 rows; 9153.5 sims/s, mean plies 109.9
+chunk 171: 512 games, 56671 positions, 1257461 rows; 9131.2 sims/s, mean plies 110.7
+chunk 172: 512 games, 56029 positions, 1313490 rows; 9093.6 sims/s, mean plies 109.4
+chunk 173: 512 games, 57753 positions, 1371243 rows; 9147.9 sims/s, mean plies 112.8
+chunk 174: 512 games, 57347 positions, 1428590 rows; 9230.7 sims/s, mean plies 112.0
+chunk 175: 512 games, 55761 positions, 1484351 rows; 9109.7 sims/s, mean plies 108.9
+chunk 176: 512 games, 56034 positions, 1540385 rows; 9150.1 sims/s, mean plies 109.4
+chunk 177: 512 games, 56027 positions, 1596412 rows; 9309.1 sims/s, mean plies 109.4
+chunk 178: 512 games, 57608 positions, 1654020 rows; 9222.3 sims/s, mean plies 112.5
+chunk 179: 512 games, 56395 positions, 1710415 rows; 9288.0 sims/s, mean plies 110.1
+{"seed": 5, "chunk_start": 150, "chunks": 30, "chunk": 512, "sims": 48, "config_fingerprint": "036cd665672a35348bff7ce876011f3350b2c5426780bdc95d1dafd6666e01da", "chunks_done": 30, "total_written": 1710415}

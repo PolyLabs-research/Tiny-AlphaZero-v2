@@ -1,0 +1,13 @@
+{
+  "top1_agreement": 0.3908,
+  "teacher_policy_ce": 2.182080029296875,
+  "value_mse_vs_teacher": 0.027502087211608888,
+  "teacher_entropy": 1.188640863678175,
+  "probe_ce": 2.176997998046875,
+  "heldout_rows": 5000,
+  "rows": 25691214,
+  "samples": 33000448,
+  "samples_at_best": 33000448,
+  "samples_run": 34000896,
+  "git_sha": "dc0d08f"
+}

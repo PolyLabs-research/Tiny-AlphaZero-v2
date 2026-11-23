@@ -1,0 +1,11 @@
+{
+  "ckpt": "runs/p2_ac/e32/size_31892957/best.pt",
+  "ckpt_sha256": "a48b0b3c41a8b445f97da5d54a4c14ffb80bd205f56402af2d7a497bdffea1ba",
+  "config": "runs/p2_w_quarter_down/config.yaml",
+  "config_fingerprint": "036cd665672a35348bff7ce876011f3350b2c5426780bdc95d1dafd6666e01da",
+  "seed": 5,
+  "chunk_start": 120,
+  "chunks": 30,
+  "chunk": 512,
+  "git_sha": "dc0d08f"
+}

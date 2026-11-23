@@ -1,0 +1,88 @@
+{
+  "sources": [
+    {
+      "ring": "runs/p2_ae/gen0/replay",
+      "total_written": 1716241,
+      "rows": 1716241,
+      "repeated": 11474,
+      "excluded": 52673,
+      "duplicate": 4652,
+      "selected": 1647442,
+      "taken": 1482762
+    },
+    {
+      "ring": "runs/p2_ae/gen1/replay",
+      "total_written": 1715675,
+      "rows": 1715675,
+      "repeated": 11559,
+      "excluded": 51691,
+      "duplicate": 9332,
+      "selected": 1643093,
+      "taken": 1478104
+    },
+    {
+      "ring": "runs/p2_ae/gen2/replay",
+      "total_written": 1716081,
+      "rows": 1716081,
+      "repeated": 11524,
+      "excluded": 53825,
+      "duplicate": 13114,
+      "selected": 1637618,
+      "taken": 1474236
+    },
+    {
+      "ring": "runs/p2_ae/gen3/replay",
+      "total_written": 1716467,
+      "rows": 1716467,
+      "repeated": 11483,
+      "excluded": 51543,
+      "duplicate": 15222,
+      "selected": 1638219,
+      "taken": 1474479
+    },
+    {
+      "ring": "runs/p2_ae/gen4/replay",
+      "total_written": 1714137,
+      "rows": 1714137,
+      "repeated": 11270,
+      "excluded": 51760,
+      "duplicate": 17739,
+      "selected": 1633368,
+      "taken": 1470430
+    },
+    {
+      "ring": "runs/p2_ae/gen5/replay",
+      "total_written": 1710415,
+      "rows": 1710415,
+      "repeated": 11280,
+      "excluded": 51975,
+      "duplicate": 19078,
+      "selected": 1628082,
+      "taken": 1465596
+    }
+  ],
+  "exclude_rings": [
+    "runs/p2_u_fresh/teacher",
+    "runs/p2_u_fresh/teacher_holdout",
+    "runs/diag_cod/teacher",
+    "runs/p2_ab/teacher",
+    "runs/p2_ac/teacher"
+  ],
+  "excluded_suites": {
+    "tests/suites/openings_4ply.epd": "ce5e9134273404a79f052deeb1c8d66202ce65e0efc5f7c0d1e9d1ef6715eaba",
+    "tests/suites/openings_startpos.epd": "c4a60b9d9d0d4ac10a37ec3c0be1f0da5cd28fae5d4054f43792251a25b5bf97",
+    "tests/suites/mate_in_1.epd": "c465a5074c1183b563eee6ed7972e04d4e1aa59a7767e51b081d954337db6846",
+    "tests/suites/mate_in_2.epd": "d1f0c1c81580ccef3f95a279104e2beab63c5f2aacd1d167b807eed4e1f5ed4e",
+    "tests/suites/mate_in_3.epd": "64f37f893e31761b4030c496a239814adfa4e833948a5d9c04ad994f8c41d788"
+  },
+  "available": 9827822,
+  "rows": 8845607,
+  "seed": 0,
+  "limit": 8845607,
+  "fields": [
+    "boards",
+    "outcomes",
+    "iteration"
+  ],
+  "git_sha": "dc0d08f"
+}

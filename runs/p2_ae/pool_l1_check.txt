@@ -1,0 +1,14 @@
+gen0: chunks 0..29, rows 1716241, seed 5, E32 sha256 ok, config ok
+gen1: chunks 30..59, rows 1715675, seed 5, E32 sha256 ok, config ok
+gen2: chunks 60..89, rows 1716081, seed 5, E32 sha256 ok, config ok
+gen3: chunks 90..119, rows 1716467, seed 5, E32 sha256 ok, config ok
+gen4: chunks 120..149, rows 1714137, seed 5, E32 sha256 ok, config ok
+gen5: chunks 150..179, rows 1710415, seed 5, E32 sha256 ok, config ok
+pool 4: 8845607 rows, 8845607 distinct position hashes, 0 repeated positions (byte-checked)
+pool 4 tags: 0..179, 0 outside 0..179
+runs/p2_u_fresh/teacher: 475696 rows; hash hits 0, shared positions 0
+runs/p2_u_fresh/teacher_holdout: 5000 rows; hash hits 0, shared positions 0
+runs/diag_cod/teacher: 3524304 rows; hash hits 0, shared positions 0
+runs/p2_ab/teacher: 4000000 rows; hash hits 0, shared positions 0
+runs/p2_ac/teacher: 23892957 rows; hash hits 0, shared positions 0
+pool.json: rows 8845607, available 9827822
