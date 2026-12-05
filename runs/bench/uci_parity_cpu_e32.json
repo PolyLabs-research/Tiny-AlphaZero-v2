@@ -1,0 +1,16 @@
+{
+  "checkpoint": "runs/p2_ac/e32/size_31892957/best.pt",
+  "config": "runs/p2_w_quarter_down/config.yaml",
+  "config_fingerprint": "036cd665672a35348bff7ce876011f3350b2c5426780bdc95d1dafd6666e01da",
+  "device": "cpu",
+  "sims": 48,
+  "games": 20,
+  "opponent": "stockfish_s5@10000",
+  "positions": 1403,
+  "agreed": 1403,
+  "agreement": 1.0,
+  "ladder_seconds": 627.0,
+  "uci_seconds": 739.7,
+  "uci_seconds_per_move": 0.527,
+  "mismatches": []
+}

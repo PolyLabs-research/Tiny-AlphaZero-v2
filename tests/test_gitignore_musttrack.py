@@ -181,6 +181,15 @@ MUST_REACH: list[str] = [
     "runs/bench/p2_y_all/k2_micromax.json",
     "runs/bench/p2_y_all/k2_shallowblue.json",
     "runs/bench/p2_y_sens/rating.json",  # U: the sensitivity refit
+    "runs/lichess/a/games/x vs y - abcd1234.pgn",  # lichess_a: one rated game record
+    "runs/lichess/a/rating_fit.json",  # lichess_a K2
+    "runs/lichess/a/rating_lichess.json",  # lichess_a K1
+    "runs/lichess/a/config-rated.yml",
+    "runs/lichess/a/watch.sh",
+    "runs/lichess/a/launch_epoch",
+    "runs/lichess/a/bot.log",
+    "runs/lichess/smoke/games/x vs y - abcd1234.pgn",
+    "runs/bench/uci_parity_cpu_e32.json",  # lichess_a P1
     "runs/bench/p2_y_sens/k3.json",
     "runs/bench/p2_y_sens/k2_micromax.json",
     # DIAG-2026-11-13 capacity-or-data: the pool's record, the curve and the strength aside.

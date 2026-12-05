@@ -67,6 +67,16 @@ runs/**
 !runs/bench/p2_y_all/k*.json
 !runs/bench/p2_y_sens/rating.json
 !runs/bench/p2_y_sens/k*.json
+# lichess_a (PREREG-lichess_a): the rated games, both readings, the bot config, stop rule and log;
+# the casual smoke games named in its Sign-off
+!runs/lichess/a/games/*.pgn
+!runs/lichess/a/rating_fit.json
+!runs/lichess/a/rating_lichess.json
+!runs/lichess/a/config-rated.yml
+!runs/lichess/a/watch.sh
+!runs/lichess/a/launch_epoch
+!runs/lichess/a/bot.log
+!runs/lichess/smoke/games/*.pgn
 # DIAG-2026-11-13 capacity-or-data: records only (pool, labels, checkpoints and per-row arrays stay ignored).
 !runs/diag_cod/pool/pool.json
 !runs/diag_cod/teacher/teacher.json
