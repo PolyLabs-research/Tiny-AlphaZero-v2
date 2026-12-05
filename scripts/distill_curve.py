@@ -14,8 +14,20 @@ measured at the start and every ``--eval-every`` samples, and training stops aft
 also reads a fixed ``--probe-rows`` sample of D1 (in every set), for the fit gap.
 
 Per size, under ``<out>/size_<rows>/``: ``log.jsonl`` (one row per measurement),
-``best.pt``, ``ce_rows.npy`` (the best checkpoint's held-out per-row CE) and
-``result.json``; a size with a ``result.json`` is skipped on rerun. At the end,
+``best.pt`` (or ``final.pt`` under ``--select final``), ``ce_rows.npy`` (the kept
+checkpoint's held-out per-row CE) and ``result.json``. The kept checkpoint holds the
+weights, optimizer state and sampler RNG state of one moment (REVIEW 2026-12-05).
+
+``--select final`` (PREREG-p2_af) ignores ``--patience``: training runs to
+``--max-samples`` and the last state is kept.
+
+Resuming: after every measurement the full training state goes to
+``size_<rows>/last.pt`` (written atomically); a rerun with the same settings continues
+from it, and on cpu ends with the same weights as an uninterrupted run. ``last.pt`` is
+removed once the size's ``result.json`` is written. Every result records the run's
+settings, and a rerun whose settings differ from a size's recorded ones stops with an
+error instead of reusing it (a ``result.json`` from before settings were recorded is
+reused with a warning). At the end,
 ``<out>/summary.json`` holds the curve, Δ_top (paired bootstrap, D4 minus D3) and the
 plan's reading (``distill.read_curve``).
 """
@@ -23,7 +35,9 @@ plan's reading (``distill.read_curve``).
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
+import os
 import sys
 from dataclasses import replace
 from pathlib import Path
@@ -51,7 +65,13 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--lr", type=float, default=2e-5)
     ap.add_argument("--batch", type=int, default=1024)
     ap.add_argument("--eval-every", type=int, default=250_000)
-    ap.add_argument("--patience", type=int, default=4)
+    ap.add_argument("--patience", type=int, default=4, help="ignored under --select final")
+    ap.add_argument(
+        "--select",
+        choices=("best", "final"),
+        default="best",
+        help="keep the best held-out CE (stop on patience), or the state at --max-samples",
+    )
     ap.add_argument("--max-samples", type=int, default=16_000_000)
     ap.add_argument("--probe-rows", type=int, default=5000)
     ap.add_argument("--seed", type=int, default=0)
@@ -73,6 +93,13 @@ def main(argv: list[str] | None = None) -> int:
     from tinyalphazero.replay import ReplayBuffer
     from tinyalphazero.teacher import agreement
     from tinyalphazero.train import load_checkpoint, save_checkpoint, train_step_phase2
+
+    def file_sha256(path: Path) -> str:
+        h = hashlib.sha256()
+        with open(path, "rb") as fh:
+            for chunk in iter(lambda: fh.read(1 << 20), b""):
+                h.update(chunk)
+        return h.hexdigest()
 
     config_path = args.config
     if config_path is None and (args.start.parent / "config.yaml").exists():
@@ -102,12 +129,47 @@ def main(argv: list[str] | None = None) -> int:
         flush=True,
     )
 
+    # Everything that decides what a size's training does. Paths are compared as given
+    # (a ring moved behind a symlink keeps its name); the start is compared by content.
+    base_settings = {
+        "start": str(args.start),
+        "start_sha256": file_sha256(args.start),
+        "config": config_path,
+        "d1": str(args.d1),
+        "new": [str(p) for p in args.new],
+        "holdout": str(args.holdout),
+        "lr": args.lr,
+        "batch": args.batch,
+        "eval_every": args.eval_every,
+        "patience": args.patience,
+        "max_samples": args.max_samples,
+        "probe_rows": args.probe_rows,
+        "seed": args.seed,
+        "select": args.select,
+    }
+    kept_name = "best.pt" if args.select == "best" else "final.pt"
+
     results: dict[int, dict] = {}
     ce: dict[int, np.ndarray] = {}
     for size in sizes:
         d = args.out / f"size_{size}"
+        settings = {**base_settings, "rows": size}
         if (d / "result.json").exists():
-            results[size] = json.loads((d / "result.json").read_text())
+            done = json.loads((d / "result.json").read_text())
+            if "settings" not in done:
+                print(
+                    f"size {size}: WARNING result.json predates recorded settings; reused unchecked",
+                    flush=True,
+                )
+            elif done["settings"] != settings:
+                diff = sorted(k for k in settings if done["settings"].get(k) != settings[k])
+                print(
+                    f"size {size}: result.json was made with other settings ({', '.join(diff)}); "
+                    "refusing to reuse it. Use another --out, or move the old result away.",
+                    file=sys.stderr,
+                )
+                return 1
+            results[size] = done
             ce[size] = np.load(d / "ce_rows.npy")
             print(f"size {size}: done before, skipped", flush=True)
             continue
@@ -117,6 +179,26 @@ def main(argv: list[str] | None = None) -> int:
         optimizer = torch.optim.AdamW(
             net.parameters(), lr=args.lr, weight_decay=cfg.train.weight_decay
         )
+        last_path = d / "last.pt"
+        resume = None
+        if last_path.exists():
+            resume = torch.load(last_path, map_location="cpu", weights_only=False)
+            if resume.get("settings") != settings:
+                print(
+                    f"size {size}: {last_path} was made with other settings; refusing to resume. "
+                    "Move it away to start this size afresh.",
+                    file=sys.stderr,
+                )
+                return 1
+            print(
+                f"size {size}: resuming from {last_path} at {resume['samples']} samples", flush=True
+            )
+
+        def on_checkpoint(state: dict, path: Path = last_path, settings: dict = settings) -> None:
+            tmp = path.with_suffix(".pt.tmp")
+            torch.save({"settings": settings, **state}, tmp)
+            os.replace(tmp, path)
+
         plan = prefix_plan(new_lengths, size - len(d1))
         parts = [d1] + [open_prefix(p, k) for p, k in zip(args.new, plan, strict=True) if k > 0]
 
@@ -132,7 +214,9 @@ def main(argv: list[str] | None = None) -> int:
             )  # fmt: skip
 
         log_path = d / "log.jsonl"
-        log_path.write_text("")
+        # On resume the log is rewritten from the saved state: a row written after the last
+        # save, by a run that then died, is not part of the resumed run.
+        log_path.write_text("".join(json.dumps(r) + "\n" for r in (resume or {}).get("log", [])))
 
         def on_measure(row: dict, log_path: Path = log_path, size: int = size) -> None:
             with log_path.open("a") as fh:
@@ -147,17 +231,28 @@ def main(argv: list[str] | None = None) -> int:
         point = train_to_best(
             net, optimizer, parts, measure, step, args.batch, args.eval_every, args.patience,
             args.max_samples, np.random.default_rng(args.seed), on_measure,
+            select=args.select, on_checkpoint=on_checkpoint, resume=resume,
         )  # fmt: skip
+        # The kept checkpoint's weights, optimizer state and sampler RNG state are of one moment.
         net.load_state_dict(point.state_dict)
-        save_checkpoint(d / "best.pt", net, optimizer, cfg, point.samples_at_best, "diag", sha)
+        optimizer.load_state_dict(point.optimizer_state)
+        save_checkpoint(
+            d / kept_name, net, optimizer, cfg, point.samples_at_best, "diag", sha,
+            extra={"samples": point.samples_at_best, "sampler_rng": point.rng_state,
+                   "select": args.select, "settings": settings},
+        )  # fmt: skip
         np.save(d / "ce_rows.npy", point.ce_rows)
         result = {
             **point.best,
             "samples_at_best": point.samples_at_best,
             "samples_run": point.samples_run,
+            "select": args.select,
+            "checkpoint": kept_name,
+            "settings": settings,
             "git_sha": sha,
         }
         (d / "result.json").write_text(json.dumps(result, indent=2) + "\n")
+        last_path.unlink(missing_ok=True)
         results[size], ce[size] = result, point.ce_rows
 
     start = json.loads((args.out / f"size_{sizes[0]}" / "log.jsonl").read_text().splitlines()[0])

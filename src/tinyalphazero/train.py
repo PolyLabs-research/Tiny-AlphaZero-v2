@@ -421,8 +421,12 @@ def save_checkpoint(
     step: int,
     phase: str = "1",
     git_sha: str | None = None,
+    extra: dict | None = None,
 ) -> None:
     """Save a training checkpoint in the standard format.
+
+    ``extra`` adds keys beside the standard ones (it may not replace them): the
+    distillation script stores the sampler's RNG state and its run settings there.
 
     ``git_sha`` is the SHA of the code *running*, which a long-lived process
     knows only if it captured it at launch; a caller that has it passes it.
@@ -442,9 +446,22 @@ def save_checkpoint(
             "git_sha": _git_sha() if git_sha is None else git_sha,
             "step": step,
             "phase": phase,
+            **_checked_extra(extra),
         },
         path,
     )
+
+
+_STANDARD_CKPT_KEYS = frozenset({"model", "optimizer", "config", "git_sha", "step", "phase"})
+
+
+def _checked_extra(extra: dict | None) -> dict:
+    if not extra:
+        return {}
+    clash = _STANDARD_CKPT_KEYS & set(extra)
+    if clash:
+        raise ValueError(f"save_checkpoint: extra may not replace {sorted(clash)}")
+    return dict(extra)
 
 
 def load_checkpoint(
