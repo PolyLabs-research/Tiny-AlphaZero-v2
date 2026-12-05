@@ -375,6 +375,24 @@ def test_markov_invariant_200k() -> None:
     assert stats["positions"] == 200_000
     assert 0 < stats["unique"] <= 200_000
     assert stats["collisions"] == 200_000 - stats["unique"]
+    assert 0 <= stats["fifty_unchecked"] <= stats["collisions"]
+
+
+def test_the_fifty_move_gap_is_the_last_bucket_from_clock_99() -> None:
+    """REVIEW 2026-12-05 item 4, pinned: the one place the tokens miss a draw claim.
+
+    Clocks 75 to 98 and 99 up share the last halfmove bucket, and only from 99 (a quiet
+    move available) can a fifty-move draw be claimed. Below the bucket no clock can claim,
+    so the tokens decide the claim everywhere else.
+    """
+    quiet = "8/8/4k3/8/8/4K3/8/R7 w - - {} 80"  # rook and kings: every move is quiet
+    boards = {hm: chess.Board(quiet.format(hm)) for hm in range(121)}
+    claim = {hm: b.can_claim_fifty_moves() for hm, b in boards.items()}
+    tokens = {hm: encode_board(b, 0).tobytes() for hm, b in boards.items()}
+    assert [hm for hm in claim if claim[hm]] == list(range(99, 121))
+    assert tokens[75] == tokens[98] == tokens[99] == tokens[120]  # one bucket, two statuses
+    assert claim[98] is False and claim[99] is True
+    assert tokens[74] != tokens[75]  # the bucket starts at 75, where no claim is possible yet
 
 
 def test_repetition_from_board_helper() -> None:

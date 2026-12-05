@@ -37,6 +37,12 @@ EP_NONE = 23
 EP_A, EP_B, EP_C, EP_D, EP_E, EP_F, EP_G, EP_H = 24, 25, 26, 27, 28, 29, 30, 31
 
 # Halfmove clock buckets: {0}, 1-9, 10-19, 20-29, 30-39, 40-49, 50-74, 75+
+# Known gap (REVIEW 2026-12-05 item 4): clocks 75-98 and 99+ share the last bucket, but a
+# fifty-move draw can be claimed from 99 (with a quiet move available) or 100, so in that
+# bucket the tokens do not determine the claim status. Search adjudicates from the exact
+# board, so play is unaffected. The bucket holds 0.005% of E32's 23.9M training positions
+# (1,299) and 0.009% of p2_ab's 4M. Not split: a new token changes the embedding table and
+# every checkpoint's shape. tests/test_encoding.py pins the exception.
 HM_0, HM_1, HM_2, HM_3, HM_4, HM_5, HM_6, HM_7 = 32, 33, 34, 35, 36, 37, 38, 39
 
 # Repetition count (times current position already occurred earlier)
@@ -286,14 +292,18 @@ def fuzz_markov_invariant(n_positions: int, seed: int = 0) -> dict[str, int]:
 
     Buckets all positions by their 72-token encoding and asserts that any two
     positions sharing an encoding have identical legal move sets and identical
-    50-move / threefold draw-claim status. Raises ``AssertionError`` on the
-    first violation; returns ``{"positions", "unique", "collisions"}`` otherwise.
+    50-move / threefold draw-claim status -- except the 50-move claim inside the
+    last halfmove bucket (75+), the documented gap above, where only the legal
+    moves and the threefold status are compared. Raises ``AssertionError`` on the
+    first violation; returns ``{"positions", "unique", "collisions",
+    "fifty_unchecked"}`` otherwise (``fifty_unchecked``: collisions in that bucket).
     """
     rng = np.random.default_rng(seed)
 
     # Map token_bytes → (legal_uci_frozenset, can_fifty, can_threefold)
     seen: dict[bytes, tuple[frozenset[str], bool, bool]] = {}
     collisions = 0
+    fifty_unchecked = 0
     total = 0
 
     board = chess.Board()
@@ -324,7 +334,9 @@ def fuzz_markov_invariant(n_positions: int, seed: int = 0) -> dict[str, int]:
                     f"  extra in current: {legal_set - prev_legal}\n"
                     f"  missing from current: {prev_legal - legal_set}"
                 )
-            if can_fifty != prev_fifty or can_threefold != prev_threefold:
+            in_gap = int(tokens[70]) == HM_7
+            fifty_unchecked += int(in_gap)
+            if (can_fifty != prev_fifty and not in_gap) or can_threefold != prev_threefold:
                 raise AssertionError(
                     f"Markov invariant violated: same encoding, different draw status!\n"
                     f"  FEN: {board.fen()}\n"
@@ -340,4 +352,9 @@ def fuzz_markov_invariant(n_positions: int, seed: int = 0) -> dict[str, int]:
         plies_since_reset += 1
         total += 1
 
-    return {"positions": total, "unique": len(seen), "collisions": collisions}
+    return {
+        "positions": total,
+        "unique": len(seen),
+        "collisions": collisions,
+        "fifty_unchecked": fifty_unchecked,
+    }
