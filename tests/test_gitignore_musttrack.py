@@ -201,6 +201,14 @@ MUST_REACH: list[str] = [
     "runs/p2_af/reps/e32/m1_b2/reps_best_r3.jsonl",
     "runs/p2_af/reps/e32c/ladder.jsonl",  # the suite row (the guard)
     "runs/p2_af/p2af_verdict_e32b_vs_e32.json",  # K1
+    "runs/p2_ag_driver.sh",  # p2_ag: the driver itself
+    "runs/p2_ag/s3/size_31892957/result.json",
+    "runs/p2_ag/s5/size_31892957/log.jsonl",
+    "runs/p2_ag/checks.json",
+    "runs/p2_ag/reps/b3/m1_b1/reps_final_r1.jsonl",
+    "runs/p2_ag/reps/c2/m2_b4/reps_at_88000512_r6.jsonl",
+    "runs/p2_ag/reps/b2/ladder.jsonl",  # the suite row (the guard)
+    "runs/p2_ag/p2ag_verdict_b2_vs_e32b.json",  # K1
     "runs/bench/p2_y_sens/k3.json",
     "runs/bench/p2_y_sens/k2_micromax.json",
     # DIAG-2026-11-13 capacity-or-data: the pool's record, the curve and the strength aside.

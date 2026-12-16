@@ -87,6 +87,13 @@ runs/**
 !runs/p2_af/checks.json
 !runs/p2_af/reps/*/m*_b*/reps_*_r*.jsonl
 !runs/p2_af/p2af_verdict_*.json
+# p2_ag (PREREG-p2_ag): as p2_af (the rings' sha256 list is p2_af's).
+!runs/p2_ag_driver.sh
+!runs/p2_ag/s*/size_*/result.json
+!runs/p2_ag/s*/size_*/log.jsonl
+!runs/p2_ag/checks.json
+!runs/p2_ag/reps/*/m*_b*/reps_*_r*.jsonl
+!runs/p2_ag/p2ag_verdict_*.json
 # DIAG-2026-11-13 capacity-or-data: records only (pool, labels, checkpoints and per-row arrays stay ignored).
 !runs/diag_cod/pool/pool.json
 !runs/diag_cod/teacher/teacher.json
