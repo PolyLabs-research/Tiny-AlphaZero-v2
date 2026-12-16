@@ -2,8 +2,9 @@
 
 **Written before launch. Not edited after, except by dated addendum.**
 
-> **STATUS: DRAFT 2026-12-16, not signed.** Nothing under this file has run. Michael asked for the longer-budget
-> round after seeing p2_af's verdict ("Seen, go ahead and draft the longer-budget round", 2026-12-16).
+> **STATUS: REGISTERED 2026-12-16** (see Sign-off), at Michael's word ("Go"). Nothing under this file has run.
+> Michael asked for the longer-budget round after seeing p2_af's verdict ("Seen, go ahead and draft the
+> longer-budget round", 2026-12-16).
 
 **Amendment policy.** As PREREG-p2_h: a rule may be added after launch only for a measurement that has not yet
 produced data, by dated addendum; never added, weakened or reworded for one already taken.
@@ -148,6 +149,16 @@ are reported beside them and decide nothing.
 
 ## Sign-off
 
-Draft 2026-12-16, not signed. `runs/p2_ag_driver.sh` is p2_af's driver with the budget, the kept points, six
-networks and the C-order comparison; its checks block was run here on p2_af's files as stand-ins. No new code under
-`src/` or `scripts/`.
+**Registered 2026-12-16** at Michael's word ("Go"), after he was shown the design, the expected cost ($13–15), the
+worst case ($24.92) and that the balance is below the round's cost. The registration commit is the one that adds this
+paragraph; the run is `runs/p2_ag_driver.sh` as the transient user unit `taz-p2ag`, from `main` at that commit.
+
+Read at sign-off (2026-12-16 17:50 UTC): secure RTX 4090 listed at $0.89/h, stock Low; balance $10.15; no pod of ours
+running. Both launches dry-run against the limits ($7.12 and $5.34 worst case a pod). p2_af's tarball of the rings is
+on disk (sha256 `eeff507c…`, the file both of p2_af's training pods checked), with E32B and E32C.
+
+Checked on this box before the commit: `make lint` passes; the full suite passes (1,443 passed, 6 skipped).
+`runs/p2_ag_driver.sh` is p2_af's driver with the budget, the kept points, six networks, a timed upload route and the
+C-order comparison; its checks block was run here on p2_af's files as stand-ins. No new code under `src/` or
+`scripts/`. Not exercised before launch: the timed route (20 MB sent to the pod before the tarball) and the launch of
+a round whose cost exceeds the balance; a launch refused for budget, not capacity, is reported to Michael.
