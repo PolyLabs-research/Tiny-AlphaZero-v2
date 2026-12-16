@@ -243,8 +243,10 @@ watch_reps() {  # K POD -> 0 pulled, 1 pod lost, 2 stop for a human
       "${RP[@]}" pull "$POD" /root/chess/$D/reps/ $D/reps/ >> "$LOG" 2>&1
       "${RP[@]}" pull "$POD" /root/taz/work/job.log $D/reps/m$k.job.log >> "$LOG" 2>&1
       have=$(reps_have "$k")
-      remote=$(rsh "$POD" -- "cd /root/chess && find $D/reps -path '*/m${k}_b*' -name 'reps_*_r*.jsonl' | sort | xargs sha256sum" 2> /dev/null)
-      here=$(find $D/reps -path "*/m${k}_b*" -name 'reps_*_r*.jsonl' | sort | xargs sha256sum 2> /dev/null)
+      # Both lists in the C order: the pod sorts in C.UTF-8 and this box in en_US.UTF-8, which put e32/ and
+      # e32b/ the other way round, so the same 96 checksums never compared equal (found 2026-12-16 at m2's end).
+      remote=$(rsh "$POD" -- "cd /root/chess && find $D/reps -path '*/m${k}_b*' -name 'reps_*_r*.jsonl' | LC_ALL=C sort | xargs sha256sum" 2> /dev/null)
+      here=$(find $D/reps -path "*/m${k}_b*" -name 'reps_*_r*.jsonl' | LC_ALL=C sort | xargs sha256sum 2> /dev/null)
       if [ "$code" = 0 ] && [ "$have" = 96 ] && [ -n "$remote" ] && [ "$remote" = "$here" ]; then
         rsh "$POD" -- touch /root/taz/work/PULLED >> "$LOG" 2>&1
         touch $D/pods/reps_pulled_m$k
