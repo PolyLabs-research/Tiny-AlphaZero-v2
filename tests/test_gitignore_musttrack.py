@@ -182,6 +182,7 @@ MUST_REACH: list[str] = [
     "runs/bench/p2_y_all/k2_shallowblue.json",
     "runs/bench/p2_y_sens/rating.json",  # U: the sensitivity refit
     "runs/lichess/a/games/x vs y - abcd1234.pgn",  # lichess_a: one rated game record
+    "runs/lichess/a/recovered/LvDiK8yT.pgn",  # the game the second freeze cut off, from Lichess
     "runs/lichess/a/rating_fit.json",  # lichess_a K2
     "runs/lichess/a/rating_lichess.json",  # lichess_a K1
     "runs/lichess/a/config-rated.yml",

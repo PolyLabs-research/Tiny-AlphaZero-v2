@@ -70,6 +70,7 @@ runs/**
 # lichess_a (PREREG-lichess_a): the rated games, both readings, the bot config, stop rule and log;
 # the casual smoke games named in its Sign-off
 !runs/lichess/a/games/*.pgn
+!runs/lichess/a/recovered/*.pgn
 !runs/lichess/a/rating_fit.json
 !runs/lichess/a/rating_lichess.json
 !runs/lichess/a/config-rated.yml

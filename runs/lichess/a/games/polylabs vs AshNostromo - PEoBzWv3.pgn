@@ -1,0 +1,52 @@
+[Event "rated blitz game"]
+[Site "https://lichess.org/game/PEoBzWv3"]
+[Date "2026.12.05"]
+[Round "-"]
+[White "polylabs"]
+[Black "AshNostromo"]
+[Result "0-1"]
+[GameId "PEoBzWv3"]
+[UTCDate "2026.12.05"]
+[UTCTime "21:28:34"]
+[WhiteElo "2150"]
+[BlackElo "1891"]
+[WhiteRatingDiff "-62"]
+[BlackRatingDiff "+9"]
+[WhiteTitle "BOT"]
+[BlackTitle "BOT"]
+[Variant "Standard"]
+[TimeControl "300+3"]
+[ECO "B43"]
+[Opening "Sicilian Defense: Kan Variation, Knight Variation"]
+[Termination "Normal"]
+
+1. e4 { [%clk 0:05:00] } ( 1. e4 { [%eval 0.04,1] } ) 1... c5
+{ [%clk 0:05:00] } 2. Nc3 { [%clk 0:05:01] } ( 2. Nc3 { [%eval 0.11,1] } ) 2...
+a6 { [%clk 0:05:03] } 3. Nf3 { [%clk 0:05:03] } ( 3. Nf3 { [%eval 0.18,1] } )
+3... e6 { [%clk 0:05:06] } 4. d4 { [%clk 0:05:04] } ( 4. d4 { [%eval 0.24,1] }
+) 4... cxd4 { [%clk 0:05:09] } 5. Nxd4 { [%clk 0:05:06] } ( 5. Nxd4
+{ [%eval 0.19,1] } ) 5... Qc7 { [%clk 0:05:12] } 6. Be3 { [%clk 0:05:07] } ( 6.
+Be3 { [%eval 0.23,1] } ) 6... Nf6 { [%clk 0:05:15] } 7. Qd2 { [%clk 0:05:09] }
+( 7. Qd2 { [%eval 0.30,1] } ) 7... Bb4 { [%clk 0:04:43] } 8. f3
+{ [%clk 0:05:10] } ( 8. f3 { [%eval 0.41,1] } ) 8... O-O { [%clk 0:04:15] } 9.
+O-O-O { [%clk 0:05:12] } ( 9. O-O-O { [%eval 0.58,1] } ) 9... d5
+{ [%clk 0:03:49] } 10. exd5 { [%clk 0:05:13] } ( 10. exd5 { [%eval 0.49,1] } )
+10... Nxd5 { [%clk 0:03:26] } 11. Bd3 { [%clk 0:05:14] } ( 11. Bd3
+{ [%eval -0.20,1] } ) 11... Nxc3 { [%clk 0:03:15] } 12. Bxh7+
+{ [%clk 0:05:16] } ( 12. Bxh7+ { [%eval -0.62,1] } ) 12... Kxh7
+{ [%clk 0:03:05] } 13. bxc3 { [%clk 0:05:17] } ( 13. bxc3 { [%eval -0.76,1] } )
+13... Bxc3 { [%clk 0:02:56] } 14. Qf2 { [%clk 0:05:19] } ( 14. Qf2
+{ [%eval -1.38,1] } ) 14... Qc5 { [%clk 0:02:47] } 15. Qh4+ { [%clk 0:05:20] }
+( 15. Qh4+ { [%eval -1.19,1] } ) 15... Kg8 { [%clk 0:02:38] } 16. Rd3
+{ [%clk 0:05:22] } ( 16. Rd3 { [%eval -1.23,1] } ) 16... Qb4 { [%clk 0:02:30] }
+17. Kd1 { [%clk 0:05:23] } ( 17. Kd1 { [%eval -1.32,1] } ) 17... e5
+{ [%clk 0:02:22] } 18. Rxc3 { [%clk 0:05:25] } ( 18. Rxc3 { [%eval -1.94,1] } )
+18... Qxc3 { [%clk 0:02:15] } 19. Ne2 { [%clk 0:05:26] } ( 19. Ne2
+{ [%eval -2.80,1] } ) 19... Qxe3 { [%clk 0:02:08] } 20. Ng3 { [%clk 0:05:28] }
+( 20. Ng3 { [%eval -2.58,1] } ) 20... g5 { [%clk 0:02:01] } 21. Nf5
+{ [%clk 0:05:29] } ( 21. Nf5 { [%eval -5.25,1] } ) 21... Bxf5
+{ [%clk 0:01:55] } 22. Qxg5+ { [%clk 0:05:31] } ( 22. Qxg5+ { [%eval -7.12,1] }
+) 22... Qxg5 { [%clk 0:01:49] } 23. h4 { [%clk 0:05:33] } ( 23. h4
+{ [%eval -10.14,1] } ) 23... Qe3 { [%clk 0:01:51] } 24. Re1 { [%clk 0:05:35] }
+( 24. Re1 { [%eval -10.75,1] } ) 24... Rd8# { [%clk 0:01:51] } 0-1
+
