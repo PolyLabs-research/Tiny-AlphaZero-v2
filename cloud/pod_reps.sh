@@ -18,16 +18,23 @@
 # Then, for each name in SUITES, the mate-suite row (the guard): scripts/eval_ladder.py --anchors
 # random --games 20 --role diagnostic --out OUT_ROOT/NAME/ladder.jsonl.
 #
-# Exit 0 only if every task did; a failed task is named in OUT_ROOT/logs/TAG.failed.
+# Exit 0 only if every task did and left its REPS rows; a failed task is named in
+# OUT_ROOT/logs/TAG.failed.
 #
 # For a dry run off the pod (never in a registered measurement): CHESS_ROOT (default /root/chess),
-# PYTHON (default python3), REPS_DEVICE (default cuda), REPS_EXTRA (extra eval_reps arguments).
+# PYTHON (default python3), REPS_DEVICE (default cuda), REPS_EXTRA (extra eval_reps arguments),
+# STOCKFISH (default /usr/games/stockfish).
 set -uo pipefail
 ROOT=$1 TAG=$2 CFG=$3 BLOCKS=$4 REPS=$5
 shift 5
 cd "${CHESS_ROOT:-/root/chess}" || exit 2
 PY=${PYTHON:-python3}
 DEV=${REPS_DEVICE:-cuda}
+# Named, not looked up: apt puts Stockfish in /usr/games, which a pod job's PATH need not hold, and
+# an opponent that is not found is skipped without an error (opponents.stockfish_path): the task
+# would end cleanly with nothing played.
+SF=${STOCKFISH:-/usr/games/stockfish}
+[ -x "$SF" ] || { echo "no Stockfish at $SF" >&2; exit 2; }
 export PYTHONUNBUFFERED=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1
 mkdir -p "$ROOT/logs"
 : > "$ROOT/logs/$TAG.failed"
@@ -54,7 +61,8 @@ run_task() { # NAME BLOCK
     mkdir -p "$out"
     # shellcheck disable=SC2086  # REPS_EXTRA is a list of words, on purpose
     if "$PY" scripts/eval_reps.py run --ckpt "${CK[$name]}" --config "$CFG" --anchor stockfish:5 \
-        --reps "$REPS" --out-dir "$out" --device "$DEV" ${REPS_EXTRA:-} > "$log" 2>&1; then
+        --reps "$REPS" --out-dir "$out" --device "$DEV" --stockfish "$SF" ${REPS_EXTRA:-} > "$log" 2>&1 &&
+        [ "$(find "$out" -name 'reps_*_r*.jsonl' -size +0 | wc -l)" -ge "$REPS" ]; then
         echo "$(date -Is) done $name block $b"
     else
         echo "$name block $b" >> "$ROOT/logs/$TAG.failed"

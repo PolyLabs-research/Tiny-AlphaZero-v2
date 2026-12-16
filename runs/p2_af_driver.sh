@@ -75,7 +75,7 @@ if [ ! -s $STAGE/rings.sha256 ] || [ ! -s $STAGE/rings.tar.zst ]; then
   # shellcheck disable=SC2086  # RINGS is a list of paths, on purpose
   find $RINGS -type f | sort | xargs sha256sum > $STAGE/rings.sha256.tmp || { log "sha256 of the rings FAILED"; exit 1; }
   # shellcheck disable=SC2086
-  tar -cf - $RINGS | zstd -T6 -3 -q -o $STAGE/rings.tar.zst.tmp || { log "packing FAILED"; exit 1; }
+  tar -cf - $RINGS | zstd -T4 -3 -q -o $STAGE/rings.tar.zst.tmp || { log "packing FAILED"; exit 1; }
   mv $STAGE/rings.tar.zst.tmp $STAGE/rings.tar.zst
   mv $STAGE/rings.sha256.tmp $STAGE/rings.sha256
   log "packed: $(du -h $STAGE/rings.tar.zst | cut -f1), $(wc -l < $STAGE/rings.sha256) files"

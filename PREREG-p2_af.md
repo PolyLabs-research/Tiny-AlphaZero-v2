@@ -2,9 +2,10 @@
 
 **Written before launch. Not edited after, except by dated addendum.**
 
-> **STATUS: DRAFT 2026-12-16, not signed.** Nothing under this file has run. It replaces the unsigned four-arm draft
-> of 5 December (never committed), after the review of 15 December (`REVIEW-2026-12-15-strength.md`) advised holding
-> that campaign and running its smaller first half. Michael asked for training on pods, not on this box (2026-12-16).
+> **STATUS: REGISTERED 2026-12-16** (see Sign-off), at Michael's word ("ok given, go with both seeds"). Nothing
+> under this file has run. It replaces the unsigned four-arm draft of 5 December (never committed), after the review
+> of 15 December (`REVIEW-2026-12-15-strength.md`) advised holding that campaign and running its smaller first half.
+> Michael asked for training on pods, not on this box (2026-12-16).
 
 **Amendment policy.** As PREREG-p2_h: a rule may be added after launch only for a measurement that has not yet
 produced data, by dated addendum; never added, weakened or reworded for one already taken.
@@ -143,7 +144,21 @@ weakens itself in its own way. The round ranks these networks against E32 on tha
 
 ## Sign-off
 
-Draft 2026-12-16, not signed. Tooling for this round, on `main` before registration: `distill_curve.py --keep-at` and
-the update counts (attempted, skipped, AdamW's own), `cloud/pod_reps.sh`, zstd on the pod image, and
-`runs/p2_af_driver.sh`. The pod script was dry-run here on the CPU at four games a repetition (tasks side by side; a
-rerun plays only the missing repetitions); both launches were dry-run against the limits ($9.79 and $5.34 worst case).
+**Registered 2026-12-16** at Michael's word ("ok given, go with both seeds"), after he was shown the design, the
+expected cost ($12–20) and the worst case ($30.26). The registration commit is the one that adds this paragraph; the
+run is `runs/p2_af_driver.sh` as the transient user unit `taz-p2af`, from `main` at that commit.
+
+Read at sign-off (2026-12-16 10:30 UTC): secure RTX 4090 listed at $0.89/h, stock Low; balance $16.62; no pod of ours
+running. Both launches dry-run against the limits ($9.79 and $5.34 worst case a pod).
+
+Checked on this box before the commit: `make lint` passes; the full suite passes (1,435 passed, 6 skipped), with the
+tests for `--keep-at`, the update counts and this round's `MUST_REACH` rows. `cloud/pod_reps.sh` was dry-run on the
+CPU at four games a repetition: tasks side by side; a rerun plays only the missing repetitions; a missing Stockfish
+stops it with an error; Stockfish off the `PATH` is still found, because the script names `/usr/games/stockfish`.
+That last case was found here, before launch: an opponent that is not found is skipped without an error, and the pod
+job's `PATH` need not hold `/usr/games`, so a pod could have ended cleanly with nothing played. The script now also
+fails a task that does not leave its rows.
+
+Tooling on `main` before registration: `1eb74bf` (`distill_curve.py --keep-at`, the update counts, `cloud/pod_reps.sh`,
+zstd on the pod image). Not measured anywhere before launch: the pods' training pace and seconds a repetition
+(Predictions), and this box's upload speed for the 2.3 GB of rings.
