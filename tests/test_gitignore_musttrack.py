@@ -191,6 +191,16 @@ MUST_REACH: list[str] = [
     "runs/lichess/a/bot.log",
     "runs/lichess/smoke/games/x vs y - abcd1234.pgn",
     "runs/bench/uci_parity_cpu_e32.json",  # lichess_a P1
+    "runs/p2_af_driver.sh",  # p2_af: the driver itself
+    "runs/p2_af/stage/rings.sha256",
+    "runs/p2_af/e32b/size_31892957/result.json",
+    "runs/p2_af/e32c/size_31892957/log.jsonl",
+    "runs/p2_af/checks.json",
+    "runs/p2_af/reps/e32b/m1_b1/reps_final_r1.jsonl",
+    "runs/p2_af/reps/e32r/m2_b4/reps_at_24750080_r6.jsonl",
+    "runs/p2_af/reps/e32/m1_b2/reps_best_r3.jsonl",
+    "runs/p2_af/reps/e32c/ladder.jsonl",  # the suite row (the guard)
+    "runs/p2_af/p2af_verdict_e32b_vs_e32.json",  # K1
     "runs/bench/p2_y_sens/k3.json",
     "runs/bench/p2_y_sens/k2_micromax.json",
     # DIAG-2026-11-13 capacity-or-data: the pool's record, the curve and the strength aside.

@@ -78,6 +78,15 @@ runs/**
 !runs/lichess/a/launch_epoch
 !runs/lichess/a/bot.log
 !runs/lichess/smoke/games/*.pgn
+# p2_af (PREREG-p2_af): the driver, the rings' sha256 list, both arms' curve records, the checks, every
+# repetition (final.pt and at_<samples>.pt name their rows reps_final_r* and reps_at_*_r*), and the verdicts.
+!runs/p2_af_driver.sh
+!runs/p2_af/stage/rings.sha256
+!runs/p2_af/e32*/size_*/result.json
+!runs/p2_af/e32*/size_*/log.jsonl
+!runs/p2_af/checks.json
+!runs/p2_af/reps/*/m*_b*/reps_*_r*.jsonl
+!runs/p2_af/p2af_verdict_*.json
 # DIAG-2026-11-13 capacity-or-data: records only (pool, labels, checkpoints and per-row arrays stay ignored).
 !runs/diag_cod/pool/pool.json
 !runs/diag_cod/teacher/teacher.json
