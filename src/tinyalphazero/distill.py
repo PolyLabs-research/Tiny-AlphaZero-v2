@@ -95,6 +95,10 @@ class CurvePoint:
     optimizer_state: dict[str, Any] | None = None
     rng_state: dict[str, Any] | None = None
     select: str = "best"
+    # Updates up to the kept point that the step reported as skipped (a non-finite
+    # gradient: train._apply_update). Draws are counted either way, so the successful
+    # updates at the kept point are ``samples_at_best / batch - skipped``.
+    skipped: int = 0
 
 
 def train_to_best(
@@ -118,8 +122,10 @@ def train_to_best(
 
     ``measure(net)`` returns a dict with at least ``teacher_policy_ce`` and ``ce_rows``
     (``teacher.agreement`` on the held-out ring, plus whatever else the caller adds);
-    ``step(batch)`` is one optimizer step. The start is measured first (samples 0), then
-    every ``eval_every`` samples, and at ``max_samples``.
+    ``step(batch)`` is one optimizer step; if it returns a dict with a truthy ``skipped``
+    (the update was not applied) that is counted, and every log row carries the running
+    count as ``skipped_updates``. The start is measured first (samples 0), then every
+    ``eval_every`` samples, and at ``max_samples``.
 
     ``select="best"`` (every run up to p2_ae): a measurement that does not beat the best by
     any amount counts toward ``patience``, training stops at ``patience`` misses, and the
@@ -144,7 +150,7 @@ def train_to_best(
         row = {k: v for k, v in m.items() if not isinstance(v, np.ndarray)}
         # ``agreement``'s ``rows`` counts the held-out ring; the log's ``rows`` is the set.
         row["heldout_rows"] = row.pop("rows", None)
-        row.update({"rows": rows, "samples": samples})
+        row.update({"rows": rows, "samples": samples, "skipped_updates": skipped})
         log.append(row)
         if on_measure is not None:
             on_measure(row)
@@ -159,6 +165,7 @@ def train_to_best(
     def rng_snapshot() -> dict[str, Any]:
         return copy.deepcopy(rng.bit_generator.state)
 
+    skipped = 0 if resume is None else int(resume.get("skipped", 0))
     if resume is None:
         last_m, last_row = record(0)
         best_m, best_row, best_samples = last_m, last_row, 0
@@ -166,6 +173,7 @@ def train_to_best(
         best_opt = opt_snapshot() if keep_best else None
         best_rng = rng_snapshot() if keep_best else None
         since_best, samples, next_eval = 0, 0, eval_every
+        best_skipped = 0
     else:
         net.load_state_dict(resume["net"])
         if optimizer is not None and resume["optimizer"] is not None:
@@ -188,6 +196,7 @@ def train_to_best(
             resume["best_optimizer"],
             resume["best_rng"],
         )
+        best_skipped = int(resume.get("best_skipped", 0))
 
     def emit() -> None:
         if on_checkpoint is None:
@@ -210,19 +219,23 @@ def train_to_best(
                 "best_state": best_state,
                 "best_optimizer": best_opt,
                 "best_rng": best_rng,
+                "skipped": skipped,
+                "best_skipped": best_skipped,
             }
         )
 
     if resume is None:
         emit()
     while samples < max_samples and (not keep_best or since_best < patience):
-        step(sample_union(parts, batch, rng))
+        out = step(sample_union(parts, batch, rng))
+        skipped += int(bool(out and out.get("skipped")))
         samples += batch
         if samples >= next_eval or samples >= max_samples:
             next_eval += eval_every
             last_m, last_row = record(samples)
             if last_m["teacher_policy_ce"] < best_m["teacher_policy_ce"]:
                 best_m, best_row, best_samples, since_best = last_m, last_row, samples, 0
+                best_skipped = skipped
                 if keep_best:
                     best_state, best_opt, best_rng = snapshot(), opt_snapshot(), rng_snapshot()
             else:
@@ -240,6 +253,7 @@ def train_to_best(
             optimizer_state=best_opt,
             rng_state=best_rng,
             select=select,
+            skipped=best_skipped,
         )
     return CurvePoint(
         rows=rows,
@@ -252,6 +266,7 @@ def train_to_best(
         optimizer_state=opt_snapshot(),
         rng_state=rng_snapshot(),
         select=select,
+        skipped=skipped,
     )
 
 

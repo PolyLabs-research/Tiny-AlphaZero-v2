@@ -434,3 +434,66 @@ def test_distill_curve_resumes_after_a_crash_and_refuses_other_settings(
     (broken / "size_40" / "result.json").unlink()
     torch.save({"settings": {"other": True}}, broken / "size_40" / "last.pt")
     assert main([*args, "--out", str(broken)]) == 1  # a foreign last.pt is not resumed
+
+
+def test_skipped_updates_are_counted_and_follow_the_kept_point() -> None:
+    lin, opt = _linear_and_adamw(0)
+    step = _adam_step(lin, opt)
+    n = [0]
+
+    def sometimes_skipped(batch: dict) -> dict:
+        n[0] += 1
+        if n[0] in (2, 5):  # the 2nd and 5th updates are not applied
+            return {"skipped": 1.0}
+        step(batch)
+        return {"skipped": 0.0}
+
+    curve = [3.0, 2.5, 2.0, 2.2, 2.3, 2.4, 2.6]  # best after update 2, then 4 misses
+
+    def measure(_n: object) -> dict:
+        return {"teacher_policy_ce": curve[n[0]], "ce_rows": np.zeros(1)}
+
+    seen: list[dict] = []
+    point = train_to_best(
+        lin, opt, [_Rows()], measure, sometimes_skipped, batch=10, eval_every=10, patience=4,
+        max_samples=1000, rng=np.random.default_rng(0), on_measure=seen.append,
+    )  # fmt: skip
+    assert [r["skipped_updates"] for r in seen] == [0, 0, 1, 1, 1, 2, 2]
+    assert point.samples_at_best == 20 and point.skipped == 1  # at the kept point, not the end
+    # AdamW's own count at the kept point: two draws, one applied.
+    assert {float(v["step"]) for v in point.optimizer_state["state"].values()} == {1.0}
+    lin2, opt2 = _linear_and_adamw(0)
+    n[0] = 0
+    final = train_to_best(
+        lin2, opt2, [_Rows()], measure, sometimes_skipped, batch=10, eval_every=10, patience=4,
+        max_samples=60, rng=np.random.default_rng(0), select="final",
+    )  # fmt: skip
+    assert final.samples_at_best == 60 and final.skipped == 2
+
+
+def test_distill_curve_keeps_the_state_at_an_earlier_measurement_point(tmp_path: Path) -> None:
+    import torch
+
+    from scripts.distill_curve import main
+
+    args = _tiny_distill_setup(tmp_path)  # batch 8, a measurement every 16, to 64, final
+    long, short = tmp_path / "long", tmp_path / "short"
+    assert main([*args, "--out", str(long), "--keep-at", "32"]) == 0
+    stop_at_32 = [a if a != "64" else "32" for a in args]
+    assert main([*stop_at_32, "--out", str(short)]) == 0
+    kept = torch.load(long / "size_40" / "at_32.pt", weights_only=False)
+    same = torch.load(short / "size_40" / "final.pt", weights_only=False)
+    # The kept point is the run that stopped there: weights, optimizer and sampler alike.
+    assert all(torch.equal(kept["model"][k], v) for k, v in same["model"].items())
+    for i, st in same["optimizer"]["state"].items():
+        assert all(torch.equal(kept["optimizer"]["state"][i][k], v) for k, v in st.items())
+    assert kept["sampler_rng"] == same["sampler_rng"] and kept["samples"] == 32
+    assert kept["select"] == "at" and kept["updates_skipped"] == 0
+    res = json.loads((long / "size_40" / "result.json").read_text())
+    assert res["kept_at"] == [32] and res["settings"]["keep_at"] == [32]
+    assert res["updates_attempted"] == 8 and res["updates_skipped"] == 0
+    assert res["optimizer_steps"] == 8 and res["samples_at_best"] == 64
+    # 20 is between measurements; asking for another kept point of a finished size is refused.
+    assert main([*args, "--out", str(tmp_path / "off"), "--keep-at", "20"]) == 1
+    assert not (tmp_path / "off").exists() or not any((tmp_path / "off").glob("size_*/log.jsonl"))
+    assert main([*args, "--out", str(long), "--keep-at", "48"]) == 1

@@ -20,7 +20,7 @@ cd chess
 python3 -m pip install -q --no-deps -e .
 python3 -m pip install -q "numpy>=1.26" "chess>=1.10" "pyyaml>=6.0"
 DEBIAN_FRONTEND=noninteractive apt-get -qq update
-DEBIAN_FRONTEND=noninteractive apt-get -qq install -y stockfish rsync > /dev/null
+DEBIAN_FRONTEND=noninteractive apt-get -qq install -y stockfish rsync zstd > /dev/null
 quota=$(cat /sys/fs/cgroup/cpu.max 2> /dev/null ||
     echo "$(cat /sys/fs/cgroup/cpu/cpu.cfs_quota_us) $(cat /sys/fs/cgroup/cpu/cpu.cfs_period_us)")
 echo "code:      $(git rev-parse --short HEAD)"

@@ -606,10 +606,33 @@ def test_appending_after_a_torn_tail_keeps_every_row_readable(tmp_path: Path) ->
     assert log.read_text().splitlines()[0] == log.read_text().splitlines()[0].strip()
 
 
-_RECORD_LOGS = sorted(
-    p
-    for pattern in ("runs/*/ladder*.jsonl", "runs/*/iterations.jsonl", "runs/*/reps_*.jsonl")
-    for p in REPO.glob(pattern)
+def _not_ignored(paths: list[Path]) -> list[Path]:
+    """Drop what git ignores: an untracked file under a .gitignore rule is not one of the repo's records.
+
+    The patterns below are meant for tracked logs and for new ones on their way to a commit (reachable
+    through a negation). A scratch folder under runs/ can hold a file of the same name in another
+    shape: runs/review_20261215/ladder_rows.jsonl, an outside review's extract with no schema version,
+    was read as a ladder log. Without git (a source tarball) nothing is dropped, the stricter reading.
+    """
+    if not paths:
+        return paths
+    out = subprocess.run(
+        ["git", "-C", str(REPO), "check-ignore", "--stdin"],
+        input="\n".join(str(p.relative_to(REPO)) for p in paths),
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    ignored = {REPO / line for line in out.stdout.splitlines()}
+    return [p for p in paths if p not in ignored]
+
+
+_RECORD_LOGS = _not_ignored(
+    sorted(
+        p
+        for pattern in ("runs/*/ladder*.jsonl", "runs/*/iterations.jsonl", "runs/*/reps_*.jsonl")
+        for p in REPO.glob(pattern)
+    )
 )
 
 

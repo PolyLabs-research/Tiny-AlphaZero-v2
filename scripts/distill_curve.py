@@ -19,7 +19,9 @@ checkpoint's held-out per-row CE) and ``result.json``. The kept checkpoint holds
 weights, optimizer state and sampler RNG state of one moment (REVIEW 2026-12-05).
 
 ``--select final`` (PREREG-p2_af) ignores ``--patience``: training runs to
-``--max-samples`` and the last state is kept.
+``--max-samples`` and the last state is kept. ``--keep-at SAMPLES`` also keeps the full
+state at an earlier measurement point as ``at_<SAMPLES>.pt`` (the trajectory's own
+checkpoint at another run's stopping point, for a like-for-like comparison).
 
 Resuming: after every measurement the full training state goes to
 ``size_<rows>/last.pt`` (written atomically); a rerun with the same settings continues
@@ -73,6 +75,16 @@ def main(argv: list[str] | None = None) -> int:
         help="keep the best held-out CE (stop on patience), or the state at --max-samples",
     )
     ap.add_argument("--max-samples", type=int, default=16_000_000)
+    ap.add_argument(
+        "--keep-at",
+        type=int,
+        action="append",
+        default=[],
+        metavar="SAMPLES",
+        help="also keep the full state at this sample count as at_<SAMPLES>.pt; it must be a "
+        "measurement point (the first batch multiple at or past a multiple of --eval-every); "
+        "repeatable",
+    )
     ap.add_argument("--probe-rows", type=int, default=5000)
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--resamples", type=int, default=10_000)
@@ -146,8 +158,21 @@ def main(argv: list[str] | None = None) -> int:
         "probe_rows": args.probe_rows,
         "seed": args.seed,
         "select": args.select,
+        "keep_at": sorted(args.keep_at),
     }
     kept_name = "best.pt" if args.select == "best" else "final.pt"
+    # Where train_to_best measures: the first batch multiple at or past each multiple of
+    # --eval-every, and the first at or past --max-samples.
+    last_point = -(-args.max_samples // args.batch) * args.batch
+    points = {
+        -(-j * args.eval_every // args.batch) * args.batch
+        for j in range(1, args.max_samples // args.eval_every + 2)
+    }
+    points = {p for p in points if p < last_point} | {last_point}
+    off = sorted(k for k in args.keep_at if k not in points)
+    if off:
+        print(f"--keep-at {off}: not a measurement point of this schedule", file=sys.stderr)
+        return 1
 
     results: dict[int, dict] = {}
     ce: dict[int, np.ndarray] = {}
@@ -194,7 +219,24 @@ def main(argv: list[str] | None = None) -> int:
                 f"size {size}: resuming from {last_path} at {resume['samples']} samples", flush=True
             )
 
-        def on_checkpoint(state: dict, path: Path = last_path, settings: dict = settings) -> None:
+        def on_checkpoint(
+            state: dict,
+            path: Path = last_path,
+            settings: dict = settings,
+            net: object = net,
+            optimizer: object = optimizer,
+        ) -> None:
+            # A kept point first, then last.pt: a crash between the two resumes from the
+            # older last.pt and writes the kept point again. The live net and optimizer are
+            # at this state (train_to_best calls here straight after the measurement).
+            if state["samples"] in args.keep_at:
+                save_checkpoint(
+                    path.with_name(f"at_{state['samples']}.pt"), net, optimizer, cfg,
+                    state["samples"], "diag", sha,
+                    extra={"samples": state["samples"], "sampler_rng": state["rng"],
+                           "select": "at", "settings": settings,
+                           "updates_skipped": state["skipped"]},
+                )  # fmt: skip
             tmp = path.with_suffix(".pt.tmp")
             torch.save({"settings": settings, **state}, tmp)
             os.replace(tmp, path)
@@ -239,15 +281,26 @@ def main(argv: list[str] | None = None) -> int:
         save_checkpoint(
             d / kept_name, net, optimizer, cfg, point.samples_at_best, "diag", sha,
             extra={"samples": point.samples_at_best, "sampler_rng": point.rng_state,
-                   "select": args.select, "settings": settings},
+                   "select": args.select, "settings": settings,
+                   "updates_skipped": point.skipped},
         )  # fmt: skip
         np.save(d / "ce_rows.npy", point.ce_rows)
+        opt_steps = [
+            float(v["step"]) for v in point.optimizer_state["state"].values() if "step" in v
+        ]
         result = {
             **point.best,
             "samples_at_best": point.samples_at_best,
             "samples_run": point.samples_run,
             "select": args.select,
             "checkpoint": kept_name,
+            # Draws are counted whether or not the update was applied (a non-finite gradient
+            # skips it): attempted - skipped is the number applied, and optimizer_steps is the
+            # count AdamW itself holds for the parameters updated most often (the trunk).
+            "updates_attempted": point.samples_at_best // args.batch,
+            "updates_skipped": point.skipped,
+            "optimizer_steps": int(max(opt_steps)) if opt_steps else 0,
+            "kept_at": sorted(k for k in args.keep_at if (d / f"at_{k}.pt").exists()),
             "settings": settings,
             "git_sha": sha,
         }

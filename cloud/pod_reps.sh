@@ -1,0 +1,97 @@
+#!/bin/bash
+# Skill-5 repetitions for several checkpoints, side by side on one pod (PREREG-p2_af):
+#
+#   [SUITES="name ..."] bash cloud/pod_reps.sh OUT_ROOT TAG CONFIG BLOCKS REPS name=ckpt [name=ckpt ...]
+#
+# One task per (block 1..BLOCKS, name), queued block by block so every checkpoint is spread
+# evenly over the pod's time:
+#
+#   scripts/eval_reps.py run --ckpt CKPT --config CONFIG --anchor stockfish:5 --reps REPS \
+#       --out-dir OUT_ROOT/NAME/TAG_bK --device cuda
+#
+# A repetition is one Python process (the search, one core), one Stockfish at fixed nodes and a
+# share of the GPU, so tasks run P at a time: P = the pod's CPU count / 2, at least 1, at most the
+# number of tasks (REPS_PARALLEL overrides). Fixed nodes and fixed simulations make a game's moves
+# independent of how busy the pod is. eval_reps.py skips a repetition whose row is already in its
+# file, so a rerun (a relaunched pod given the rows pulled so far) plays only what is missing.
+#
+# Then, for each name in SUITES, the mate-suite row (the guard): scripts/eval_ladder.py --anchors
+# random --games 20 --role diagnostic --out OUT_ROOT/NAME/ladder.jsonl.
+#
+# Exit 0 only if every task did; a failed task is named in OUT_ROOT/logs/TAG.failed.
+#
+# For a dry run off the pod (never in a registered measurement): CHESS_ROOT (default /root/chess),
+# PYTHON (default python3), REPS_DEVICE (default cuda), REPS_EXTRA (extra eval_reps arguments).
+set -uo pipefail
+ROOT=$1 TAG=$2 CFG=$3 BLOCKS=$4 REPS=$5
+shift 5
+cd "${CHESS_ROOT:-/root/chess}" || exit 2
+PY=${PYTHON:-python3}
+DEV=${REPS_DEVICE:-cuda}
+export PYTHONUNBUFFERED=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1
+mkdir -p "$ROOT/logs"
+: > "$ROOT/logs/$TAG.failed"
+
+declare -A CK
+NAMES=()
+for pair in "$@"; do
+    name=${pair%%=*}
+    CK[$name]=${pair#*=}
+    NAMES+=("$name")
+    [ -f "${CK[$name]}" ] || { echo "missing checkpoint for $name: ${CK[$name]}" >&2; exit 2; }
+done
+
+cpus=${RUNPOD_CPU_COUNT:-$(nproc)}
+cpus=${cpus%.*}
+tasks=$((BLOCKS * ${#NAMES[@]}))
+P=${REPS_PARALLEL:-$((cpus / 2))}
+[ "$P" -lt 1 ] && P=1
+[ "$P" -gt "$tasks" ] && P=$tasks
+echo "$(date -Is) pod_reps: $tasks tasks of $REPS reps, $P at a time ($cpus cpus); names ${NAMES[*]}"
+
+run_task() { # NAME BLOCK
+    local name=$1 b=$2 out="$ROOT/$1/${TAG}_b$2" log="$ROOT/logs/${TAG}_$1_b$2.log"
+    mkdir -p "$out"
+    # shellcheck disable=SC2086  # REPS_EXTRA is a list of words, on purpose
+    if "$PY" scripts/eval_reps.py run --ckpt "${CK[$name]}" --config "$CFG" --anchor stockfish:5 \
+        --reps "$REPS" --out-dir "$out" --device "$DEV" ${REPS_EXTRA:-} > "$log" 2>&1; then
+        echo "$(date -Is) done $name block $b"
+    else
+        echo "$name block $b" >> "$ROOT/logs/$TAG.failed"
+        echo "$(date -Is) FAILED $name block $b (see $log)"
+    fi
+}
+
+running=0
+for b in $(seq 1 "$BLOCKS"); do
+    for name in "${NAMES[@]}"; do
+        if [ "$running" -ge "$P" ]; then
+            wait -n
+            running=$((running - 1))
+        fi
+        run_task "$name" "$b" &
+        running=$((running + 1))
+        sleep 2 # stagger the CUDA start-ups
+    done
+done
+wait
+
+for name in ${SUITES:-}; do
+    out="$ROOT/$name/ladder.jsonl"
+    if [ -s "$out" ]; then
+        echo "$(date -Is) suite row of $name already there"
+    elif "$PY" scripts/eval_ladder.py --ckpt "${CK[$name]}" --config "$CFG" --anchors random --games 20 \
+        --role diagnostic --out "$out" --device "$DEV" > "$ROOT/logs/${TAG}_${name}_suite.log" 2>&1; then
+        echo "$(date -Is) done suite row of $name"
+    else
+        echo "$name suite" >> "$ROOT/logs/$TAG.failed"
+        echo "$(date -Is) FAILED suite row of $name"
+    fi
+done
+
+if [ -s "$ROOT/logs/$TAG.failed" ]; then
+    echo "$(date -Is) pod_reps: failures:"
+    cat "$ROOT/logs/$TAG.failed"
+    exit 1
+fi
+echo "$(date -Is) pod_reps: all $tasks tasks done"
