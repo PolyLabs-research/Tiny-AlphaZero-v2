@@ -94,6 +94,15 @@ runs/**
 !runs/p2_ag/checks.json
 !runs/p2_ag/reps/*/m*_b*/reps_*_r*.jsonl
 !runs/p2_ag/p2ag_verdict_*.json
+# p2_ah (PREREG-p2_ah): as p2_ag, with the loaded state's reading and the ladder rows at skills 6, 7 and 8.
+!runs/p2_ah_driver.sh
+!runs/p2_ah/s*/size_*/result.json
+!runs/p2_ah/s*/size_*/log.jsonl
+!runs/p2_ah/s*/size_*/extend_check.json
+!runs/p2_ah/checks.json
+!runs/p2_ah/reps/*/m*_b*/reps_*_r*.jsonl
+!runs/p2_ah/reps_s*/*/m*_b*/reps_*_r*.jsonl
+!runs/p2_ah/p2ah_verdict_*.json
 # DIAG-2026-11-13 capacity-or-data: records only (pool, labels, checkpoints and per-row arrays stay ignored).
 !runs/diag_cod/pool/pool.json
 !runs/diag_cod/teacher/teacher.json

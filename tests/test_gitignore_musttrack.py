@@ -209,6 +209,16 @@ MUST_REACH: list[str] = [
     "runs/p2_ag/reps/c2/m2_b4/reps_at_88000512_r6.jsonl",
     "runs/p2_ag/reps/b2/ladder.jsonl",  # the suite row (the guard)
     "runs/p2_ag/p2ag_verdict_b2_vs_e32b.json",  # K1
+    "runs/p2_ah_driver.sh",  # p2_ah: the driver itself
+    "runs/p2_ah/s3/size_31892957/result.json",
+    "runs/p2_ah/s5/size_31892957/log.jsonl",
+    "runs/p2_ah/s3/size_31892957/extend_check.json",  # the loaded state's reading (the gate)
+    "runs/p2_ah/checks.json",
+    "runs/p2_ah/reps/b9/m1_b1/reps_final_r1.jsonl",
+    "runs/p2_ah/reps/c6/m2_b4/reps_at_264000512_r6.jsonl",
+    "runs/p2_ah/reps_s8/b9/m2_b3/reps_final_r1.jsonl",  # the ladder reading
+    "runs/p2_ah/reps/b6/ladder.jsonl",  # the suite row (the guard)
+    "runs/p2_ah/p2ah_verdict_b6_vs_b3.json",  # K1
     "runs/bench/p2_y_sens/k3.json",
     "runs/bench/p2_y_sens/k2_micromax.json",
     # DIAG-2026-11-13 capacity-or-data: the pool's record, the curve and the strength aside.
