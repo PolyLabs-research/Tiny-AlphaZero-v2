@@ -1,0 +1,48 @@
+{
+  "top1_agreement": 0.4172,
+  "teacher_policy_ce": 2.1234546875,
+  "value_mse_vs_teacher": 0.025264561080932616,
+  "teacher_entropy": 1.1886408226431489,
+  "probe_ce": 2.1210854736328124,
+  "heldout_rows": 5000,
+  "rows": 31892957,
+  "samples": 132000768,
+  "skipped_updates": 0,
+  "samples_at_best": 132000768,
+  "samples_run": 132000768,
+  "select": "final",
+  "checkpoint": "final.pt",
+  "updates_attempted": 128907,
+  "updates_skipped": 0,
+  "optimizer_steps": 128907,
+  "kept_at": [
+    44000256,
+    88000512
+  ],
+  "settings": {
+    "start": "runs/p2_w_quarter_down/ckpt_iter0010.pt",
+    "start_sha256": "43494548987cedcc9bfdbc4caf94ba12a09ce2762608c10b01672de047353857",
+    "config": "runs/p2_w_quarter_down/config.yaml",
+    "d1": "runs/p2_u_fresh/teacher",
+    "new": [
+      "runs/diag_cod/teacher",
+      "runs/p2_ab/teacher",
+      "runs/p2_ac/teacher"
+    ],
+    "holdout": "runs/p2_u_fresh/teacher_holdout",
+    "lr": 2e-05,
+    "batch": 1024,
+    "eval_every": 250000,
+    "patience": 4,
+    "max_samples": 132000768,
+    "probe_rows": 5000,
+    "seed": 5,
+    "select": "final",
+    "keep_at": [
+      44000256,
+      88000512
+    ],
+    "rows": 31892957
+  },
+  "git_sha": "b72120f"
+}
