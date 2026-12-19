@@ -1,12 +1,15 @@
 #!/bin/bash
 # Skill-5 repetitions for several checkpoints, side by side on one pod (PREREG-p2_af):
 #
-#   [SUITES="name ..."] bash cloud/pod_reps.sh OUT_ROOT TAG CONFIG BLOCKS REPS name=ckpt [name=ckpt ...]
+#   [SUITES="name ..."] [ANCHOR=stockfish:N] bash cloud/pod_reps.sh OUT_ROOT TAG CONFIG BLOCKS REPS name=ckpt [name=ckpt ...]
+#
+# ANCHOR is the opponent (default stockfish:5; PREREG-p2_ah also reads stockfish:8). Rows of another
+# opponent go under another OUT_ROOT: a repetition's file name does not say whom it was played against.
 #
 # One task per (block 1..BLOCKS, name), queued block by block so every checkpoint is spread
 # evenly over the pod's time:
 #
-#   scripts/eval_reps.py run --ckpt CKPT --config CONFIG --anchor stockfish:5 --reps REPS \
+#   scripts/eval_reps.py run --ckpt CKPT --config CONFIG --anchor ANCHOR --reps REPS \
 #       --out-dir OUT_ROOT/NAME/TAG_bK --device cuda
 #
 # A repetition is one Python process (the search, one core), one Stockfish at fixed nodes and a
@@ -34,6 +37,8 @@ DEV=${REPS_DEVICE:-cuda}
 # an opponent that is not found is skipped without an error (opponents.stockfish_path): the task
 # would end cleanly with nothing played.
 SF=${STOCKFISH:-/usr/games/stockfish}
+ANCHOR=${ANCHOR:-stockfish:5}
+[[ "$ANCHOR" =~ ^stockfish:[0-9]+$ ]] || { echo "ANCHOR must be stockfish:N, got $ANCHOR" >&2; exit 2; }
 [ -x "$SF" ] || { echo "no Stockfish at $SF" >&2; exit 2; }
 export PYTHONUNBUFFERED=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1
 mkdir -p "$ROOT/logs"
@@ -54,13 +59,13 @@ tasks=$((BLOCKS * ${#NAMES[@]}))
 P=${REPS_PARALLEL:-$((cpus / 2))}
 [ "$P" -lt 1 ] && P=1
 [ "$P" -gt "$tasks" ] && P=$tasks
-echo "$(date -Is) pod_reps: $tasks tasks of $REPS reps, $P at a time ($cpus cpus); names ${NAMES[*]}"
+echo "$(date -Is) pod_reps: $tasks tasks of $REPS reps against $ANCHOR, $P at a time ($cpus cpus); names ${NAMES[*]}"
 
 run_task() { # NAME BLOCK
     local name=$1 b=$2 out="$ROOT/$1/${TAG}_b$2" log="$ROOT/logs/${TAG}_$1_b$2.log"
     mkdir -p "$out"
     # shellcheck disable=SC2086  # REPS_EXTRA is a list of words, on purpose
-    if "$PY" scripts/eval_reps.py run --ckpt "${CK[$name]}" --config "$CFG" --anchor stockfish:5 \
+    if "$PY" scripts/eval_reps.py run --ckpt "${CK[$name]}" --config "$CFG" --anchor "$ANCHOR" \
         --reps "$REPS" --out-dir "$out" --device "$DEV" --stockfish "$SF" ${REPS_EXTRA:-} > "$log" 2>&1 &&
         [ "$(find "$out" -name 'reps_*_r*.jsonl' -size +0 | wc -l)" -ge "$REPS" ]; then
         echo "$(date -Is) done $name block $b"

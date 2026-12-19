@@ -29,7 +29,17 @@ from it, and on cpu ends with the same weights as an uninterrupted run. ``last.p
 removed once the size's ``result.json`` is written. Every result records the run's
 settings, and a rerun whose settings differ from a size's recorded ones stops with an
 error instead of reusing it (a ``result.json`` from before settings were recorded is
-reused with a warning). At the end,
+reused with a warning).
+
+``--extend CKPT`` (PREREG-p2_ah) continues a finished ``--select final`` run to a larger
+``--max-samples``: ``CKPT`` is that run's ``final.pt``, whose weights, optimizer state and
+sampler RNG state are of one moment, and its ``log.jsonl`` is read from beside it. The settings
+must be the earlier run's in everything but ``--max-samples`` and ``--keep-at``, and the
+checkpoint must stand at a measurement point of the new schedule, so the run goes on as an
+uninterrupted run to the new cap would have (on cpu it ends with the same weights). Before any
+update the loaded state is measured once on the held-out ring and must read within
+``--extend-tolerance`` of the reading logged for it (``extend_check.json``); outside it the run
+stops. The extension is part of the recorded settings. At the end,
 ``<out>/summary.json`` holds the curve, Δ_top (paired bootstrap, D4 minus D3) and the
 plan's reading (``distill.read_curve``).
 """
@@ -84,6 +94,20 @@ def main(argv: list[str] | None = None) -> int:
         help="also keep the full state at this sample count as at_<SAMPLES>.pt; it must be a "
         "measurement point (the first batch multiple at or past a multiple of --eval-every); "
         "repeatable",
+    )
+    ap.add_argument(
+        "--extend",
+        type=Path,
+        default=None,
+        metavar="CKPT",
+        help="continue the --select final run that kept CKPT (its final.pt; log.jsonl beside it) "
+        "to this --max-samples; one size only, the other settings as that run's",
+    )
+    ap.add_argument(
+        "--extend-tolerance",
+        type=float,
+        default=0.003,
+        help="largest allowed gap between the loaded state's held-out CE and its logged reading",
     )
     ap.add_argument("--probe-rows", type=int, default=5000)
     ap.add_argument("--seed", type=int, default=0)
@@ -174,6 +198,56 @@ def main(argv: list[str] | None = None) -> int:
         print(f"--keep-at {off}: not a measurement point of this schedule", file=sys.stderr)
         return 1
 
+    extend_from: dict | None = None
+    prior_log: list[dict] = []
+    if args.extend is not None:
+        if args.select != "final" or len(sizes) != 1:
+            print("--extend needs --select final and exactly one size", file=sys.stderr)
+            return 1
+        extend_from = torch.load(args.extend, map_location="cpu", weights_only=False)
+        was = extend_from.get("settings") or {}
+        want = {**base_settings, "rows": sizes[0]}
+        diff = sorted(
+            k for k in want if k not in ("max_samples", "keep_at") and was.get(k) != want[k]
+        )
+        if extend_from.get("select") != "final" or diff:
+            print(
+                f"--extend {args.extend}: not the final state of a --select final run with these "
+                f"settings (differs in: {', '.join(diff) or 'select'})",
+                file=sys.stderr,
+            )
+            return 1
+        at = int(extend_from["samples"])
+        j = at // args.eval_every
+        if (
+            at >= last_point
+            or at not in points
+            or -(-j * args.eval_every // args.batch) * args.batch != at
+        ):
+            print(
+                f"--extend {args.extend}: stands at {at} samples, which is not a measurement point "
+                f"before the end of this schedule (cap {args.max_samples})",
+                file=sys.stderr,
+            )
+            return 1
+        log_file = args.extend.parent / "log.jsonl"
+        prior_log = (
+            [json.loads(line) for line in log_file.read_text().splitlines() if line.strip()]
+            if log_file.exists()
+            else []
+        )
+        if not prior_log or prior_log[-1]["samples"] != at or prior_log[0]["samples"] != 0:
+            print(
+                f"--extend: {log_file} is not the log of the run that ended at {at}",
+                file=sys.stderr,
+            )
+            return 1
+        base_settings["extend"] = {
+            "from": str(args.extend),
+            "sha256": file_sha256(args.extend),
+            "samples": at,
+        }
+
     results: dict[int, dict] = {}
     ce: dict[int, np.ndarray] = {}
     for size in sizes:
@@ -255,6 +329,56 @@ def main(argv: list[str] | None = None) -> int:
                 masked_policy=cfg.phase2.masked_policy,
             )  # fmt: skip
 
+        if resume is None and extend_from is not None:
+            # The earlier run's last state, as train_to_best's own saved state: the counters of
+            # an uninterrupted run at that measurement (the next one falls at the next multiple
+            # of --eval-every), the earlier log, and the best reading so far (logged, not kept).
+            net.load_state_dict(extend_from["model"])
+            got = measure(net)["teacher_policy_ce"]
+            logged = prior_log[-1]["teacher_policy_ce"]
+            check = {
+                "from": str(args.extend),
+                "samples": int(extend_from["samples"]),
+                "logged_ce": logged,
+                "measured_ce": got,
+                "diff": got - logged,
+                "tolerance": args.extend_tolerance,
+            }
+            (d / "extend_check.json").write_text(json.dumps(check, indent=2) + "\n")
+            print(
+                f"size {size}: extending {args.extend} from {check['samples']} samples; held-out "
+                f"CE {got:.4f}, logged {logged:.4f}",
+                flush=True,
+            )
+            if abs(got - logged) > args.extend_tolerance:
+                print(
+                    f"size {size}: the loaded state reads {got:.4f}, its log {logged:.4f}: not the "
+                    "same network or data; stopping before any update",
+                    file=sys.stderr,
+                )
+                return 1
+            best_before = min(prior_log, key=lambda r: r["teacher_policy_ce"])
+            resume = {
+                "select": "final",
+                "samples": int(extend_from["samples"]),
+                "next_eval": (int(extend_from["samples"]) // args.eval_every + 1) * args.eval_every,
+                "since_best": 0,
+                "net": extend_from["model"],
+                "optimizer": extend_from["optimizer"],
+                "rng": extend_from["sampler_rng"],
+                "log": prior_log,
+                "last_m": {"teacher_policy_ce": logged},
+                "last_row": prior_log[-1],
+                "best_m": {"teacher_policy_ce": best_before["teacher_policy_ce"]},
+                "best_row": best_before,
+                "best_samples": best_before["samples"],
+                "best_state": None,
+                "best_optimizer": None,
+                "best_rng": None,
+                "skipped": int(extend_from.get("updates_skipped", 0)),
+                "best_skipped": int(extend_from.get("updates_skipped", 0)),
+            }
+
         log_path = d / "log.jsonl"
         # On resume the log is rewritten from the saved state: a row written after the last
         # save, by a run that then died, is not part of the resumed run.
@@ -304,6 +428,8 @@ def main(argv: list[str] | None = None) -> int:
             "settings": settings,
             "git_sha": sha,
         }
+        if (d / "extend_check.json").exists():
+            result["extend_check"] = json.loads((d / "extend_check.json").read_text())
         (d / "result.json").write_text(json.dumps(result, indent=2) + "\n")
         last_path.unlink(missing_ok=True)
         results[size], ce[size] = result, point.ce_rows

@@ -497,3 +497,118 @@ def test_distill_curve_keeps_the_state_at_an_earlier_measurement_point(tmp_path:
     assert main([*args, "--out", str(tmp_path / "off"), "--keep-at", "20"]) == 1
     assert not (tmp_path / "off").exists() or not any((tmp_path / "off").glob("size_*/log.jsonl"))
     assert main([*args, "--out", str(long), "--keep-at", "48"]) == 1
+
+
+def _same_state(a: dict, b: dict) -> bool:
+    import torch
+
+    return (
+        all(torch.equal(a["model"][k], v) for k, v in b["model"].items())
+        and all(
+            torch.equal(b["optimizer"]["state"][i][k], v)
+            for i, st in a["optimizer"]["state"].items()
+            for k, v in st.items()
+        )
+        and a["sampler_rng"] == b["sampler_rng"]
+        and a["samples"] == b["samples"]
+    )
+
+
+def test_distill_curve_extends_a_finished_run_as_an_uninterrupted_one(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import shutil
+
+    import torch
+
+    import tinyalphazero.distill as distill
+    from scripts.distill_curve import main
+
+    args = _tiny_distill_setup(tmp_path)  # batch 8, a measurement every 16, to 64, final
+    to_32 = [a if a != "64" else "32" for a in args]
+    short, long, ext = tmp_path / "short", tmp_path / "long", tmp_path / "ext"
+    assert main([*to_32, "--out", str(short)]) == 0
+    assert main([*args, "--out", str(long), "--keep-at", "48"]) == 0
+    kept = short / "size_40" / "final.pt"
+    more = [*args, "--keep-at", "48", "--extend", str(kept)]
+    assert main([*more, "--out", str(ext)]) == 0
+
+    # The run to 32 carried on to 64 is the run to 64: weights, optimizer, sampler and log.
+    whole = torch.load(long / "size_40" / "final.pt", weights_only=False)
+    got = torch.load(ext / "size_40" / "final.pt", weights_only=False)
+    assert _same_state(whole, got) and got["samples"] == 64
+    assert _same_state(
+        torch.load(long / "size_40" / "at_48.pt", weights_only=False),
+        torch.load(ext / "size_40" / "at_48.pt", weights_only=False),
+    )
+    assert (ext / "size_40" / "log.jsonl").read_text() == (
+        long / "size_40" / "log.jsonl"
+    ).read_text()
+    assert np.array_equal(
+        np.load(ext / "size_40" / "ce_rows.npy"), np.load(long / "size_40" / "ce_rows.npy")
+    )
+    res = json.loads((ext / "size_40" / "result.json").read_text())
+    assert res["settings"]["extend"]["samples"] == 32 and res["settings"]["max_samples"] == 64
+    assert res["extend_check"]["samples"] == 32 and res["extend_check"]["diff"] == 0.0
+    assert res["updates_attempted"] == 8 and res["optimizer_steps"] == 8 and res["kept_at"] == [48]
+    assert not (ext / "size_40" / "last.pt").exists()
+    # The same command again reuses the result; without --extend the settings are another run's.
+    assert main([*more, "--out", str(ext)]) == 0
+    assert main([*args, "--keep-at", "48", "--out", str(ext)]) == 1
+
+    # An extension that dies after its first new measurement resumes from its own last.pt.
+    class Crash(Exception):
+        pass
+
+    real = distill.train_to_best
+
+    def crash_on_first_save(*a: object, **kw: object) -> object:
+        save = kw["on_checkpoint"]
+
+        def wrapped(state: dict) -> None:
+            save(state)
+            raise Crash
+
+        kw["on_checkpoint"] = wrapped
+        return real(*a, **kw)
+
+    broken = tmp_path / "broken"
+    monkeypatch.setattr(distill, "train_to_best", crash_on_first_save)
+    with pytest.raises(Crash):
+        main([*more, "--out", str(broken)])
+    assert torch.load(broken / "size_40" / "last.pt", weights_only=False)["samples"] == 48
+    monkeypatch.setattr(distill, "train_to_best", real)
+    assert main([*more, "--out", str(broken)]) == 0
+    assert _same_state(whole, torch.load(broken / "size_40" / "final.pt", weights_only=False))
+    assert (broken / "size_40" / "log.jsonl").read_text() == (
+        long / "size_40" / "log.jsonl"
+    ).read_text()
+
+    # Refused, with nothing trained: other settings; a cap the checkpoint has already reached;
+    # --select best; a kept point that is not a run's final state; a log that is not the run's.
+    def refused(extra: list[str], base: list[str] = args) -> bool:
+        out = tmp_path / f"no{len(list(tmp_path.glob('no*')))}"
+        code = main([*base, "--out", str(out), *extra])
+        return code == 1 and not any(out.glob("size_*/*.pt"))
+
+    assert refused(["--extend", str(kept), "--lr", "3e-5"])
+    assert refused(["--extend", str(kept), "--seed", "1"])
+    assert refused(["--extend", str(kept)], base=to_32)
+    assert refused(["--extend", str(kept), "--select", "best"])
+    assert refused(["--extend", str(long / "size_40" / "at_48.pt")])
+    lone = tmp_path / "lone" / "final.pt"
+    lone.parent.mkdir()
+    shutil.copy(kept, lone)
+    assert refused(["--extend", str(lone)])  # no log beside it
+    rows = (short / "size_40" / "log.jsonl").read_text().splitlines()
+    (lone.parent / "log.jsonl").write_text("\n".join(rows[:-1]) + "\n")
+    assert refused(["--extend", str(lone)])  # a log that stops short of the checkpoint
+
+    # The gate: a state that does not read as its log says is stopped before any update.
+    last = json.loads(rows[-1])
+    last["teacher_policy_ce"] += 0.5
+    (lone.parent / "log.jsonl").write_text("\n".join([*rows[:-1], json.dumps(last)]) + "\n")
+    gated = tmp_path / "gated"
+    assert main([*args, "--out", str(gated), "--extend", str(lone)]) == 1
+    check = json.loads((gated / "size_40" / "extend_check.json").read_text())
+    assert abs(check["diff"] + 0.5) < 1e-9 and not any(gated.glob("size_*/*.pt"))
