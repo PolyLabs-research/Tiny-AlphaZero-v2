@@ -2,7 +2,7 @@
 
 **Written before launch. Not edited after, except by dated addendum.**
 
-> **STATUS: DRAFT 2026-12-19, not signed.** Nothing under this file has run.
+> **STATUS: REGISTERED 2026-12-19** (see Sign-off), at Michael's word. Nothing under this file has run.
 > Michael asked for this round after seeing p2_ag's verdict ("Seen, go with your recommendation on both",
 > 2026-12-19; the recommendation was "both seeds from the saved 132M states to 264M and 396M, about $19–20, with a
 > stronger Stockfish rung registered first").
@@ -186,3 +186,34 @@ are logged every 250,000 samples and reported at 3×, 6× and 9×.
 further. The ladder reading is the same opponent made stronger, not a second style of play.
 
 **Six intervals.** Each step needs both seeds; the pooled contrasts are reported beside them and decide nothing.
+
+## Sign-off
+
+**Registered 2026-12-19** at Michael's word ("Seen, go with your recommendation on both"), given on the proposal
+quoted at the top. He has not read this file. The design is that proposal made exact, and where it adds to what he
+was told, he is told at launch: the expected cost is about $21.5 against the "$19–20" of the proposal, the worst
+case is $30.26, and the "stronger rung" is taken as a ladder reading at skills 6, 7 and 8 with the rule in "The next
+rung". The registration commit is the one that adds this paragraph; the run is `runs/p2_ah_driver.sh` as the
+transient user unit `taz-p2ah`, from `main` at that commit.
+
+Read at sign-off (2026-12-19 15:07 UTC): secure RTX 4090 listed at $0.89/h, stock High; balance $47.27; no pod of
+ours running. Both launches dry-run against the limits ($9.79 and $5.34 worst case a pod). p2_af's tarball of the
+rings is on disk (sha256 `eeff507c…`), with B3 (`bdb75d5f…`) and C3 (`7cf2a51b…`).
+
+Checked on this box before the commit: `make lint` passes; the full suite passes (1,454 passed, 6 skipped).
+
+- **New code:** `scripts/distill_curve.py --extend` and `ANCHOR` in `cloud/pod_reps.sh` (commit `dd6ca37`).
+  `tests/test_distill.py` holds that an extended run ends bit for bit where an uninterrupted one does on cpu,
+  resumes after a crash, and is refused for other settings, a spent cap, a state that is not a run's final one, a
+  missing or short log, or a state that does not read as its log says.
+- **On the real state:** `--extend` was run here on seed 3's 132M state on one cpu core, as far as the gate: the
+  settings were accepted, 529 log rows were carried, and the state read 2.121402 against 2.121403 logged. It was
+  then stopped before any result of training was kept.
+- **The measurement script** was dry-run here at skill 8 and at skill 5 (four games each, on cpu): the rows are
+  named `stockfish_s8` and `stockfish_s5`.
+- **The driver** is p2_ag's with `--extend`, the gate, the new budget and the ladder calls. Its checks and verdict
+  sections were run on stand-ins made from p2_ag's files (16 verdict files written; a row against the wrong
+  opponent stops it).
+
+Not exercised before launch: `--extend` on a GPU, the ladder calls on a pod, and the driver's pull of
+`extend_check.json`.
